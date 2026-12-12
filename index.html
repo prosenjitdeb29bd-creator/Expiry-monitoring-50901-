@@ -18,67 +18,45 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     body{font-family:'Inter','Noto Sans Bengali',sans-serif;-webkit-tap-highlight-color:transparent}
-    .filter-btn,.auth-tab{background:#fff;border-color:#cbd5e1;color:#475569}
-    .filter-btn.active,.auth-tab.active{background:#0f172a;border-color:#0f172a;color:#fff}
+    .filter-btn{background:#fff;border-color:#cbd5e1;color:#475569}
+    .filter-btn.active{background:#0f172a;border-color:#0f172a;color:#fff}
     #qr-reader video{width:100%!important;border-radius:.75rem;object-fit:cover}
     @media print{body{background:#fff!important;padding:0!important}.no-print{display:none!important}.print-only{display:block!important}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px;text-align:left}th{background:#f1f5f9!important}}
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
 
-  <section id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
-    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
-      <div class="p-5 bg-slate-900 text-white text-center border-b border-slate-800">
-        <div class="w-12 h-12 rounded-2xl bg-emerald-500 mx-auto flex items-center justify-center text-2xl">🛡️</div>
-        <h1 class="text-lg font-extrabold mt-2">Store Expiry Monitor</h1>
-        <p class="text-xs text-slate-300">মালিকের অনুমতি ছাড়া প্রবেশ সম্পূর্ণ নিষিদ্ধ</p>
-      </div>
-      <div class="p-5 space-y-3">
-        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
-          <button id="tab-login" type="button" class="auth-tab active py-2 rounded-lg text-xs font-bold">Login / লগইন</button>
-          <button id="tab-request" type="button" class="auth-tab py-2 rounded-lg text-xs font-bold">নতুন কর্মী আবেদন</button>
-        </div>
-        <form id="login-form" class="space-y-3">
-          <div id="login-error-box" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl p-2.5"></div>
-          <p id="auth-mode-hint" class="text-[11px] text-slate-500 bg-slate-50 p-2 rounded-lg border">মালিক হলে নাম লিখুন <b>Admin</b> ও পাসওয়ার্ড দিন। কর্মী হলে নিজের নাম ও পাসওয়ার্ড দিন।</p>
-          <input id="login-staff-name" type="text" required maxlength="25" placeholder="Name / আপনার নাম (যেমন: Rahim বা Admin)" class="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm outline-none" />
-          <div class="relative">
-            <input id="login-password" type="password" required minlength="6" placeholder="Password / পাসওয়ার্ড" class="w-full min-h-[44px] pl-3.5 pr-11 rounded-xl border border-slate-300 text-sm outline-none" />
-            <button id="btn-toggle-password" type="button" class="absolute right-3 top-1/2 -translate-y-1/2">👁️</button>
-          </div>
-          <button id="btn-login-submit" type="submit" class="w-full min-h-[46px] rounded-xl bg-emerald-600 text-white font-bold text-sm">Login / প্রবেশ করুন</button>
-        </form>
-      </div>
+  <!-- OPTIONAL ONE-TIME PIN LOCK (Shown ONLY if Owner sets a Store PIN in Settings) -->
+  <section id="pin-lock-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-900">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl space-y-4">
+      <div class="text-4xl">🔐</div>
+      <h2 class="text-lg font-extrabold">দোকানের পিন কোড দিন</h2>
+      <p class="text-xs text-slate-500">নতুন ডিভাইস শনাক্ত হয়েছে। একবার পিন দিলে আর দিতে হবে না।</p>
+      <form id="pin-unlock-form" class="space-y-3">
+        <input id="pin-unlock-input" type="password" inputmode="numeric" required placeholder="Enter Store PIN..." class="w-full min-h-[46px] px-4 rounded-xl border border-slate-300 text-center text-lg tracking-widest outline-none" />
+        <p id="pin-error-msg" class="hidden text-xs text-red-600 font-semibold"></p>
+        <button type="submit" class="w-full min-h-[46px] rounded-xl bg-emerald-600 text-white font-bold text-sm">Unlock / প্রবেশ করুন</button>
+      </form>
     </div>
   </section>
 
-  <section id="pending-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-900">
-    <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl space-y-3">
-      <div class="text-4xl">⏳</div>
-      <h2 class="text-lg font-extrabold">অনুমতির অপেক্ষায়</h2>
-      <p class="text-sm">স্বাগতম <b id="pending-name-label">Staff</b>!</p>
-      <p id="pending-status-msg" class="text-xs text-slate-600 bg-amber-50 border border-amber-200 rounded-xl p-3">মালিক অ্যাপ্রুভ করলেই আপনার অ্যাপ খুলে যাবে।</p>
-      <button id="btn-pending-logout" type="button" class="w-full min-h-[42px] rounded-xl bg-slate-900 text-white font-bold text-sm">Back / লগআউট</button>
-    </div>
-  </section>
-
-  <div id="app-shell" class="hidden pb-24 md:pb-10">
+  <!-- MAIN APP (OPENS DIRECTLY WITHOUT LOGIN) -->
+  <div id="app-shell" class="pb-24 md:pb-10">
     <header class="bg-slate-900 text-white sticky top-0 z-30 shadow no-print">
       <div class="max-w-6xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center font-bold">✓</div>
           <div>
-            <h1 class="text-sm font-bold leading-tight">Expiry Monitor <span class="text-emerald-400 text-[11px]">| App</span></h1>
+            <h1 class="text-sm font-bold leading-tight">Expiry Monitor <span class="text-emerald-400 text-[11px]">| Direct</span></h1>
             <span class="inline-flex items-center gap-1 text-[11px] text-slate-300"><span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span><span id="sync-text">Connecting...</span></span>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <button id="btn-install-pwa" type="button" class="hidden min-h-[36px] px-2.5 rounded-lg bg-emerald-500 text-white text-xs font-extrabold shadow">📲 Install App</button>
-          <button id="btn-owner-panel" type="button" class="hidden min-h-[36px] px-2.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold items-center gap-1">👑 কর্মী <span id="owner-pending-badge" class="hidden bg-red-600 text-white px-1.5 rounded-full text-[10px]">0</span></button>
           <button id="btn-open-popup-alerts" type="button" class="min-h-[36px] px-2.5 rounded-lg bg-rose-600 text-white text-xs font-bold">🔔 পপ-আপ <span id="popup-alert-badge" class="bg-white text-rose-700 px-1.5 rounded-full text-[10px]">0</span></button>
           <button id="btn-enable-notifications" type="button" class="min-h-[36px] px-2 rounded-lg bg-slate-800 border border-slate-700 text-xs"><span id="notif-btn-text">Alerts</span></button>
           <button id="btn-change-staff" type="button" class="min-h-[36px] px-2.5 rounded-lg bg-indigo-600 text-xs font-semibold">👤 <span id="staff-name-display">Staff</span></button>
-          <button id="btn-logout" type="button" class="min-h-[36px] px-2 rounded-lg bg-slate-700 text-xs font-semibold">Logout</button>
+          <button id="btn-settings-modal" type="button" title="Settings & Security" class="min-h-[36px] px-2.5 rounded-lg bg-slate-700 text-xs font-semibold">⚙️</button>
         </div>
       </div>
     </header>
@@ -168,18 +146,28 @@
     </div>
   </div>
 
-  <!-- OWNER MODAL (WITH ICON DOWNLOADER FOR PLAY-STORE STYLE PWA) -->
-  <div id="owner-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl overflow-hidden max-h-[85vh] flex flex-col">
-      <div class="px-4 py-3.5 bg-slate-900 text-white flex justify-between"><h3 class="font-bold text-sm">👑 কর্মী অনুমোদন ও অ্যাপ সেটআপ</h3><button id="btn-close-owner-modal" type="button">✕</button></div>
-      <div class="p-3 bg-indigo-50 border-b border-indigo-200 space-y-1.5">
-        <p class="text-[11px] font-bold text-indigo-900">📲 Play Store-এর মতো অ্যাপ বানাতে নিচের ২টি আইকন ডাউনলোড করে GitHub-এ Upload দিন:</p>
-        <div class="flex gap-2">
-          <button id="btn-dl-icon-192" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">⬇ icon-192.png</button>
-          <button id="btn-dl-icon-512" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">⬇ icon-512.png</button>
+  <!-- SETTINGS, ICON DOWNLOADER & OPTIONAL PIN LOCK MODAL -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-2xl">
+      <div class="px-4 py-3.5 bg-slate-900 text-white flex justify-between"><h3 class="font-bold text-sm">⚙️ অ্যাপ সেটিংস ও নিরাপত্তা</h3><button id="btn-close-settings-modal" type="button">✕</button></div>
+      <div class="p-4 space-y-4">
+        <div class="p-3 bg-indigo-50 rounded-xl border border-indigo-200 space-y-2">
+          <p class="text-xs font-bold text-indigo-900">📲 Play Store-এর মতো অ্যাপ লোগো (GitHub-এ Upload দিন):</p>
+          <div class="flex gap-2">
+            <button id="btn-dl-icon-192" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">⬇ icon-192.png</button>
+            <button id="btn-dl-icon-512" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">⬇ icon-512.png</button>
+          </div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-xl border space-y-2">
+          <p class="text-xs font-bold text-slate-800">🔐 ঐচ্ছিক ডিভাইস পিন লক (নতুন ফোন আটকাতে):</p>
+          <p id="pin-status-text" class="text-[11px] text-slate-500">বর্তমানে কোনো পিন সেট করা নেই (সবার জন্য উন্মুক্ত)।</p>
+          <div class="flex gap-2">
+            <input id="pin-input-setup" type="password" inputmode="numeric" maxlength="10" placeholder="৪-৬ সংখ্যার পিন..." class="flex-1 min-h-[38px] px-3 rounded-lg border text-xs" />
+            <button id="btn-save-pin" type="button" class="px-3 rounded-lg bg-emerald-600 text-white text-xs font-bold">Set PIN</button>
+            <button id="btn-remove-pin" type="button" class="hidden px-3 rounded-lg bg-red-100 text-red-700 text-xs font-bold">Off</button>
+          </div>
         </div>
       </div>
-      <div id="owner-staff-list" class="p-4 space-y-2 overflow-y-auto flex-1 bg-slate-50"></div>
     </div>
   </div>
 
@@ -260,8 +248,8 @@
 
   <div id="staff-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 no-print">
     <div class="bg-white w-full max-w-sm rounded-2xl overflow-hidden">
-      <div class="px-4 py-3 bg-indigo-600 text-white flex justify-between"><h3 class="font-bold text-sm">Staff Name</h3><button id="btn-close-staff-modal" type="button">✕</button></div>
-      <form id="staff-form" class="p-4 space-y-3"><input id="field-staff-name" type="text" required maxlength="30" class="w-full min-h-[42px] px-3 rounded-xl border text-sm" /><button type="submit" class="w-full min-h-[42px] rounded-xl bg-indigo-600 text-white font-bold text-sm">Save</button></form>
+      <div class="px-4 py-3 bg-indigo-600 text-white flex justify-between"><h3 class="font-bold text-sm">Staff Name / কর্মীর নাম</h3><button id="btn-close-staff-modal" type="button">✕</button></div>
+      <form id="staff-form" class="p-4 space-y-3"><input id="field-staff-name" type="text" required maxlength="30" placeholder="যেমন: Rahim / Karim" class="w-full min-h-[42px] px-3 rounded-xl border text-sm" /><button type="submit" class="w-full min-h-[42px] rounded-xl bg-indigo-600 text-white font-bold text-sm">Save</button></form>
     </div>
   </div>
 
@@ -269,7 +257,6 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
     import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -284,45 +271,60 @@
       appId: "1:157199983820:web:78c04ca5e220e547220e69",
       measurementId: "G-XJ5QKMF198"
     };
-    const OWNER_EMAIL = "store@expiry.app";
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
     let db;
     try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
     catch { db = getFirestore(app); }
 
-    const productsCol = collection(db, "products"), catalogCol = collection(db, "barcodeCatalog"), staffCol = collection(db, "staffUsers");
+    const productsCol = collection(db, "products"), catalogCol = collection(db, "barcodeCatalog");
     const $ = (id) => document.getElementById(id);
-    let currentUser = null, isOwner = false, authMode = "LOGIN", installPrompt = null;
-    let unsubP = null, unsubC = null, unsubMe = null, unsubSt = null;
-    let allProducts = JSON.parse(localStorage.getItem("store_cached_products") || "[]");
+    let installPrompt = null, allProducts = JSON.parse(localStorage.getItem("store_cached_products") || "[]");
     let barcodeCatalog = JSON.parse(localStorage.getItem("store_cached_catalog") || "{}");
-    let importRows = [], allStaff = [], activeFilter = "ALL", activeProduct = "ALL", activeSupplier = "ALL", searchQuery = "";
-    let staffName = localStorage.getItem("store_expiry_staff_name") || "", dismissedAlerts = JSON.parse(localStorage.getItem("store_dismissed_alerts") || "{}");
-    let popupShown = false, pendingName = "", cleaning = false, qr = null, scanMode = "FORM", ocrStream = null, ocrTarget = "NAME", torchOn = false;
-    let fails = 0, lockUntil = 0;
+    let importRows = [], activeFilter = "ALL", activeProduct = "ALL", activeSupplier = "ALL", searchQuery = "";
+    let staffName = localStorage.getItem("store_expiry_staff_name") || "Staff";
+    let dismissedAlerts = JSON.parse(localStorage.getItem("store_dismissed_alerts") || "{}");
+    let storePinHash = localStorage.getItem("store_pin_hash") || "";
+    let popupShown = false, cleaning = false, qr = null, scanMode = "FORM", ocrStream = null, ocrTarget = "NAME", torchOn = false;
 
-    // PWA Install Prompt & Icon Generator
+    // PWA Install & Icon Generator
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; $("btn-install-pwa").classList.remove("hidden"); });
-    $("btn-install-pwa").onclick = async () => {
-      if (!installPrompt) return;
-      installPrompt.prompt();
-      const res = await installPrompt.userChoice;
-      if (res.outcome === "accepted") $("btn-install-pwa").classList.add("hidden");
-      installPrompt = null;
-    };
+    $("btn-install-pwa").onclick = async () => { if (!installPrompt) return; installPrompt.prompt(); const r = await installPrompt.userChoice; if (r.outcome === "accepted") $("btn-install-pwa").classList.add("hidden"); installPrompt = null; };
     function downloadAppIcon(sz) {
       const c = document.createElement("canvas"); c.width = c.height = sz;
-      const g = c.getContext("2d"); g.fillStyle = "#0f172a"; g.fillRect(0, 0, sz, sz);
-      g.fillStyle = "#10b981";
-      if (g.roundRect) { g.beginPath(); g.roundRect(sz * 0.12, sz * 0.12, sz * 0.76, sz * 0.76, sz * 0.2); g.fill(); }
-      else g.fillRect(sz * 0.12, sz * 0.12, sz * 0.76, sz * 0.76);
+      const g = c.getContext("2d"); g.fillStyle = "#0f172a"; g.fillRect(0, 0, sz, sz); g.fillStyle = "#10b981";
+      if (g.roundRect) { g.beginPath(); g.roundRect(sz * 0.12, sz * 0.12, sz * 0.76, sz * 0.76, sz * 0.2); g.fill(); } else g.fillRect(sz * 0.12, sz * 0.12, sz * 0.76, sz * 0.76);
       g.strokeStyle = "#ffffff"; g.lineWidth = sz * 0.1; g.lineCap = "round"; g.lineJoin = "round";
       g.beginPath(); g.moveTo(sz * 0.3, sz * 0.52); g.lineTo(sz * 0.45, sz * 0.67); g.lineTo(sz * 0.72, sz * 0.35); g.stroke();
       const a = document.createElement("a"); a.download = `icon-${sz}.png`; a.href = c.toDataURL("image/png"); a.click();
     }
     $("btn-dl-icon-192").onclick = () => downloadAppIcon(192);
     $("btn-dl-icon-512").onclick = () => downloadAppIcon(512);
+
+    // Optional One-Time Device PIN Lock (Off by default)
+    async function sha256(str) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    function updatePinUI() {
+      $("pin-status-text").textContent = storePinHash ? "✅ পিন লক চালু আছে (অচেনা ডিভাইস আটকাবে)।" : "বর্তমানে কোনো পিন নেই (সবার জন্য উন্মুক্ত)।";
+      $("btn-remove-pin").classList.toggle("hidden", !storePinHash);
+    }
+    $("btn-save-pin").onclick = async () => {
+      const val = $("pin-input-setup").value.trim(); if (val.length < 4) return toast("কমপক্ষে ৪ সংখ্যার পিন দিন।", "error");
+      storePinHash = await sha256(val); localStorage.setItem("store_pin_hash", storePinHash); localStorage.setItem("store_pin_unlocked", storePinHash);
+      commitWrite(setDoc(doc(db, "barcodeCatalog", "_store_security_pin"), { productName: storePinHash, supplierName: "SYSTEM", updatedAt: serverTimestamp() }), "পিন লক চালু হয়েছে!");
+      $("pin-input-setup").value = ""; updatePinUI();
+    };
+    $("btn-remove-pin").onclick = async () => {
+      storePinHash = ""; localStorage.removeItem("store_pin_hash"); localStorage.removeItem("store_pin_unlocked");
+      commitWrite(deleteDoc(doc(db, "barcodeCatalog", "_store_security_pin")), "পিন লক বন্ধ করা হয়েছে।");
+      updatePinUI();
+    };
+    $("pin-unlock-form").onsubmit = async (e) => {
+      e.preventDefault(); const h = await sha256($("pin-unlock-input").value.trim());
+      if (h === storePinHash) { localStorage.setItem("store_pin_unlocked", storePinHash); $("pin-lock-screen").classList.add("hidden"); $("app-shell").classList.remove("hidden"); }
+      else { $("pin-error-msg").textContent = "পিন ভুল হয়েছে!"; $("pin-error-msg").classList.remove("hidden"); }
+    };
 
     function updateNetUI(fromCache = false, pending = false) {
       const on = navigator.onLine;
@@ -335,99 +337,10 @@
 
     async function commitWrite(promise, okMsg, offMsg) {
       promise.catch((e) => console.error("Write sync:", e));
-      if (!navigator.onLine) { await new Promise((r) => setTimeout(r, 80)); toast(offMsg || "অফলাইনে ব্রাউজারে সেভ হয়েছে!", "warning"); return; }
+      if (!navigator.onLine) { await new Promise((r) => setTimeout(r, 80)); if (okMsg) toast(offMsg || "অফলাইনে ব্রাউজারে সেভ হয়েছে!", "warning"); return; }
       const r = await Promise.race([promise.then(() => "OK"), new Promise((res) => setTimeout(() => res("WAIT"), 2200))]);
       if (okMsg) toast(r === "OK" ? okMsg : "ব্রাউজারে সেভ হয়েছে — সিঙ্ক হচ্ছে।", r === "OK" ? "success" : "info");
     }
-
-    function nameToEmail(raw) {
-      const clean = raw.trim().toLowerCase().replace(/\s+/g, " ");
-      if (["admin", "owner", "মালিক", "অ্যাডমিন"].includes(clean)) return OWNER_EMAIL;
-      let hex = ""; for (const b of new TextEncoder().encode(clean)) hex += b.toString(16).padStart(2, "0");
-      return `u_${hex}@staff.expiry.app`;
-    }
-
-    $("tab-login").onclick = () => { authMode = "LOGIN"; $("tab-login").classList.add("active"); $("tab-request").classList.remove("active"); $("btn-login-submit").textContent = "Login / প্রবেশ করুন"; $("auth-mode-hint").innerHTML = "মালিক হলে <b>Admin</b> ও পাসওয়ার্ড দিন। কর্মী হলে নাম ও পাসওয়ার্ড দিন।"; $("login-error-box").classList.add("hidden"); };
-    $("tab-request").onclick = () => { authMode = "REQUEST"; $("tab-request").classList.add("active"); $("tab-login").classList.remove("active"); $("btn-login-submit").textContent = "অনুমতির আবেদন পাঠান"; $("auth-mode-hint").innerHTML = "নতুন কর্মী হিসেবে নাম ও পাসওয়ার্ড দিয়ে আবেদন করুন।"; $("login-error-box").classList.add("hidden"); };
-    $("btn-toggle-password").onclick = () => { const i = $("login-password"), s = i.type === "password"; i.type = s ? "text" : "password"; $("btn-toggle-password").textContent = s ? "🙈" : "👁️"; };
-
-    function stopListeners() { [unsubP, unsubC, unsubMe, unsubSt].forEach((f) => f && f()); unsubP = unsubC = unsubMe = unsubSt = null; }
-
-    onAuthStateChanged(auth, (user) => {
-      stopListeners(); currentUser = user;
-      if (!user) { isOwner = false; popupShown = false; localStorage.removeItem("store_approved_uid"); $("app-shell").classList.add("hidden"); $("pending-screen").classList.add("hidden"); $("auth-screen").classList.remove("hidden"); return; }
-      isOwner = (user.email === OWNER_EMAIL);
-      if (pendingName) { staffName = pendingName; localStorage.setItem("store_expiry_staff_name", staffName); pendingName = ""; }
-      else if (!staffName) staffName = isOwner ? "Owner" : "Staff";
-      if (isOwner) { unlockApp(); listenOwnerStaff(); }
-      else {
-        if (!navigator.onLine && localStorage.getItem("store_approved_uid") === user.uid) unlockApp();
-        unsubMe = onSnapshot(doc(db, "staffUsers", user.uid), (snap) => {
-          const d = snap.exists() ? snap.data() : null;
-          if (d && d.approved === true) { localStorage.setItem("store_approved_uid", user.uid); if (d.name) { staffName = d.name; localStorage.setItem("store_expiry_staff_name", staffName); } unlockApp(); }
-          else if (snap.exists() || navigator.onLine) {
-            localStorage.removeItem("store_approved_uid");
-            if (unsubP) { unsubP(); unsubP = null; }
-            $("app-shell").classList.add("hidden"); $("auth-screen").classList.add("hidden"); $("pending-screen").classList.remove("hidden");
-            $("pending-name-label").textContent = (d && d.name) || staffName;
-            $("pending-status-msg").textContent = (d && d.blocked) ? "আপনার অ্যাক্সেস ব্লক করা হয়েছে।" : "মালিক অ্যাপ্রুভ করলেই অ্যাপ খুলে যাবে।";
-          }
-        }, () => { if (localStorage.getItem("store_approved_uid") === user.uid) unlockApp(); else { $("auth-screen").classList.add("hidden"); $("pending-screen").classList.remove("hidden"); } });
-      }
-    });
-
-    function unlockApp() {
-      $("auth-screen").classList.add("hidden"); $("pending-screen").classList.add("hidden"); $("app-shell").classList.remove("hidden");
-      $("staff-name-display").textContent = staffName; $("btn-owner-panel").classList.toggle("hidden", !isOwner); $("btn-owner-panel").classList.toggle("flex", isOwner);
-      updateNotifUI(); updateNetUI();
-      if (allProducts.length) { $("loading-state").classList.add("hidden"); render(); renderPopup(); }
-      if (!unsubP) startSync();
-    }
-
-    $("login-form").onsubmit = async (e) => {
-      e.preventDefault();
-      if (!navigator.onLine) return showLoginErr("প্রথমবার লগইনে ইন্টারনেট লাগবে।");
-      if (Date.now() < lockUntil) return showLoginErr(`${Math.ceil((lockUntil - Date.now()) / 1000)} সেকেন্ড অপেক্ষা করুন।`);
-      const name = san($("login-staff-name").value, 25), pw = $("login-password").value;
-      const email = nameToEmail(name);
-      if (authMode === "REQUEST" && email === OWNER_EMAIL) return showLoginErr("Admin নামে আবেদন করা যাবে না।");
-      $("login-error-box").classList.add("hidden"); $("btn-login-submit").disabled = true; pendingName = name;
-      try {
-        if (authMode === "LOGIN") await signInWithEmailAndPassword(auth, email, pw);
-        else { const cr = await createUserWithEmailAndPassword(auth, email, pw); await setDoc(doc(db, "staffUsers", cr.user.uid), { name, approved: false, blocked: false, createdAt: serverTimestamp() }); }
-        fails = 0;
-      } catch (err) {
-        pendingName = ""; fails++; if (fails >= 5) lockUntil = Date.now() + 30000;
-        let msg = "নাম বা পাসওয়ার্ড ভুল!";
-        if (err.code === "auth/email-already-in-use") msg = "এই নামে আগেই অ্যাকাউন্ট আছে! Login করুন।";
-        else if (err.code === "auth/operation-not-allowed" || err.code === "auth/configuration-not-found") msg = "Firebase Console-এ Authentication চালু করুন।";
-        showLoginErr(msg);
-      } finally { $("btn-login-submit").disabled = false; }
-    };
-    function showLoginErr(m) { $("login-error-box").textContent = m; $("login-error-box").classList.remove("hidden"); }
-    $("btn-logout").onclick = async () => { if (confirm("Logout?")) { allProducts = []; localStorage.removeItem("store_cached_products"); await signOut(auth); $("login-password").value = ""; } };
-    $("btn-pending-logout").onclick = async () => { await signOut(auth); $("login-password").value = ""; };
-
-    function listenOwnerStaff() {
-      unsubSt = onSnapshot(query(staffCol, orderBy("createdAt", "desc")), (snap) => {
-        allStaff = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
-        const pc = allStaff.filter((s) => !s.approved && !s.blocked).length;
-        $("owner-pending-badge").textContent = pc; $("owner-pending-badge").classList.toggle("hidden", pc === 0);
-        $("owner-staff-list").innerHTML = allStaff.length ? allStaff.map((s) => {
-          const st = s.approved ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Approved</span>` : s.blocked ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Blocked</span>` : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Pending</span>`;
-          return `<div class="bg-white p-3 rounded-xl border flex justify-between items-center gap-2"><div><p class="font-bold text-sm">${esc(s.name)}</p>${st}</div><div class="flex gap-1.5">${!s.approved ? `<button type="button" data-st="approve" data-uid="${esc(s.uid)}" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">Approve</button>` : ""}${s.approved ? `<button type="button" data-st="block" data-uid="${esc(s.uid)}" class="px-3 py-1 rounded bg-amber-500 text-xs font-bold">Block</button>` : ""}<button type="button" data-st="remove" data-uid="${esc(s.uid)}" class="px-2 py-1 rounded bg-red-50 text-red-700 border text-xs font-bold">✕</button></div></div>`;
-        }).join("") : `<p class="text-xs text-center text-slate-400 py-4">কোনো আবেদন নেই।</p>`;
-      });
-    }
-    $("owner-staff-list").onclick = async (e) => {
-      const b = e.target.closest("button[data-st]"); if (!b) return;
-      const uid = b.dataset.uid, a = b.dataset.st;
-      if (a === "approve") await commitWrite(updateDoc(doc(db, "staffUsers", uid), { approved: true, blocked: false }), "অনুমোদিত!");
-      if (a === "block") await commitWrite(updateDoc(doc(db, "staffUsers", uid), { approved: false, blocked: true }), "ব্লক হয়েছে!");
-      if (a === "remove" && confirm("Remove?")) await commitWrite(deleteDoc(doc(db, "staffUsers", uid)), "Removed.");
-    };
-    $("btn-owner-panel").onclick = () => $("owner-modal").classList.remove("hidden");
-    $("btn-close-owner-modal").onclick = () => $("owner-modal").classList.add("hidden");
 
     // POP-UP NOTIFICATIONS
     function activePopups() { return allProducts.filter((p) => { const d = daysLeft(p.expiryDate); return d >= 0 && d <= 30 && dismissedAlerts[p.id] !== p.expiryDate; }); }
@@ -507,8 +420,7 @@
           if (!pe.e) { $("ocr-raw-box").textContent = `তারিখ পাওয়া যায়নি। আবার ধরুন বা ✏️ দিন।`; $("ocr-raw-box").classList.remove("hidden"); return; }
           $("field-expiry").value = pe.e; beep(); closeOcr(); toast(pe.p ? `P বাদ দিয়ে E নেওয়া হয়েছে: ${pe.e}` : `তারিখ: ${pe.e}`, "success");
         }
-      } catch { toast("OCR ব্যর্থ!", "error"); }
-      finally { $("ocr-status").classList.add("hidden"); $("btn-ocr-capture").disabled = false; }
+      } catch { toast("OCR ব্যর্থ!", "error"); } finally { $("ocr-status").classList.add("hidden"); $("btn-ocr-capture").disabled = false; }
     }
     $("btn-ocr-name").onclick = () => openOcr("NAME"); $("btn-ocr-expiry").onclick = () => openOcr("EXPIRY"); $("btn-close-ocr-modal").onclick = closeOcr;
     $("btn-ocr-capture").onclick = () => {
@@ -520,11 +432,11 @@
     $("ocr-file-input").onchange = (e) => e.target.files?.[0] && runOcr(e.target.files[0]);
     document.querySelectorAll(".btn-pencil").forEach((b) => b.onclick = () => $(b.dataset.focus)?.focus());
 
-    // CORE SYNC & AUTO-DELETE
+    // CORE HELPERS & SYNC
     function todayStr() { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; }
     function daysLeft(exp) { if (!/^\d{4}-\d{2}-\d{2}$/.test(exp || "")) return 9999; const [y, m, d] = exp.split("-").map(Number), n = new Date(); return Math.round((new Date(y, m - 1, d) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000); }
     function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-    function san(s, max = 150) { return String(s ?? "").replace(/[<>]/g, "").trim().slice(0, max); }
+    function san(s, max = 150) { return String(s ?? "").replace(/[<>]/g, "").replace(/^[=+\-@]/, "").trim().slice(0, max); }
     function toast(msg, type = "info") { const c = { success:"bg-emerald-600 text-white", error:"bg-red-600 text-white", warning:"bg-amber-500 text-slate-950", info:"bg-slate-800 text-white" }; const d = document.createElement("div"); d.className = `pointer-events-auto px-3.5 py-2 rounded-xl shadow text-xs font-semibold ${c[type] || c.info}`; d.textContent = msg; $("toast-container").appendChild(d); setTimeout(() => d.remove(), 3200); }
     function beep() { try { if (navigator.vibrate) navigator.vibrate(70); const cx = new (window.AudioContext || window.webkitAudioContext)(), o = cx.createOscillator(); o.frequency.value = 1100; o.connect(cx.destination); o.start(); o.stop(cx.currentTime + 0.08); } catch {} }
     function updateNotifUI() { if (!("Notification" in window)) return $("btn-enable-notifications").classList.add("hidden"); $("notif-btn-text").textContent = Notification.permission === "granted" ? "On" : "Alerts"; }
@@ -539,11 +451,24 @@
 
     function startSync() {
       if (!allProducts.length) $("loading-state").classList.remove("hidden");
-      unsubC = onSnapshot(catalogCol, { includeMetadataChanges: true }, (snap) => {
-        snap.forEach((ds) => { const d = ds.data(); barcodeCatalog[ds.id] = { productName: d.productName || "", supplierName: d.supplierName || "" }; });
+      onSnapshot(catalogCol, { includeMetadataChanges: true }, (snap) => {
+        snap.forEach((ds) => {
+          const d = ds.data();
+          if (ds.id === "_store_security_pin") {
+            storePinHash = d.productName || ""; localStorage.setItem("store_pin_hash", storePinHash);
+            if (storePinHash && localStorage.getItem("store_pin_unlocked") !== storePinHash) { $("app-shell").classList.add("hidden"); $("pin-lock-screen").classList.remove("hidden"); }
+            updatePinUI(); return;
+          }
+          barcodeCatalog[ds.id] = { productName: d.productName || "", supplierName: d.supplierName || "" };
+        });
+        if (!snap.docs.some((ds) => ds.id === "_store_security_pin") && storePinHash) {
+          storePinHash = ""; localStorage.removeItem("store_pin_hash"); localStorage.removeItem("store_pin_unlocked");
+          $("pin-lock-screen").classList.add("hidden"); $("app-shell").classList.remove("hidden"); updatePinUI();
+        }
         localStorage.setItem("store_cached_catalog", JSON.stringify(barcodeCatalog));
-      });
-      unsubP = onSnapshot(query(productsCol, orderBy("expiryDate", "asc")), { includeMetadataChanges: true }, async (snap) => {
+      }, () => {});
+
+      onSnapshot(query(productsCol, orderBy("expiryDate", "asc")), { includeMetadataChanges: true }, async (snap) => {
         $("loading-state").classList.add("hidden");
         updateNetUI(snap.metadata.fromCache, snap.metadata.hasPendingWrites);
         allProducts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -561,7 +486,7 @@
     }
 
     async function cleanupExpired() {
-      if (!currentUser || cleaning) return;
+      if (cleaning) return;
       const t = todayStr(), exp = allProducts.filter((p) => p.expiryDate && p.expiryDate < t);
       if (!exp.length) return;
       cleaning = true;
@@ -722,6 +647,7 @@
     };
     $("btn-download-sample-xlsx").onclick = () => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Barcode", "Product Name", "Quantity", "Supplier Name", "Expiry Date"], ["8901058851234", "Fresh Milk 1L", 12, "Almarai", "2027-01-15"]]), "List"); XLSX.writeFile(wb, "sample-expiry.xlsx"); };
 
+    // SHARE, PDF & SCANNER
     function filterTitle() { const p = [activeFilter === "ALL" ? "Store Expiry Report" : `Expiring Within ${activeFilter} Days`]; if (activeProduct !== "ALL") p.push(activeProduct); if (activeSupplier !== "ALL") p.push(activeSupplier); return p.join(" | "); }
     function openShare(items, title) { if (!items.length) return toast("শেয়ার করার পণ্য নেই!", "warning"); $("share-preview-text").value = `📦 *${title}*\n📅 ${todayStr()}\n\n` + items.slice(0, 40).map((it, i) => `${i + 1}. ${it.productName} (${it.quantity})\n   Code: ${it.barcode} | Exp: ${it.expiryDate} (${daysLeft(it.expiryDate)}d)`).join("\n\n"); $("share-modal").classList.remove("hidden"); }
     $("btn-share-expiring-banner").onclick = () => openShare(allProducts.filter((p) => { const d = daysLeft(p.expiryDate); return d >= 0 && d <= 30; }), "Expiring ≤ 30 Days");
@@ -751,6 +677,8 @@
     $("btn-scan-form").onclick = () => openScanner("FORM"); $("btn-scan-search").onclick = () => openScanner("SEARCH"); $("btn-close-scanner").onclick = closeScanner;
     $("btn-open-import-modal").onclick = () => $("import-modal").classList.remove("hidden"); $("btn-close-import-modal").onclick = () => $("import-modal").classList.add("hidden"); $("btn-cancel-import").onclick = () => $("import-modal").classList.add("hidden");
     $("btn-close-share-modal").onclick = () => $("share-modal").classList.add("hidden");
+    $("btn-settings-modal").onclick = () => { updatePinUI(); $("settings-modal").classList.remove("hidden"); };
+    $("btn-close-settings-modal").onclick = () => $("settings-modal").classList.add("hidden");
     $("search-input").oninput = (e) => { searchQuery = e.target.value; $("btn-clear-search").classList.toggle("hidden", !searchQuery); render(); };
     $("btn-clear-search").onclick = () => { searchQuery = ""; $("search-input").value = ""; $("btn-clear-search").classList.add("hidden"); render(); };
     $("filter-all").onclick = () => { activeFilter = "ALL"; render(); }; $("filter-30").onclick = () => { activeFilter = "30"; render(); }; $("filter-15").onclick = () => { activeFilter = "15"; render(); }; $("filter-10").onclick = () => { activeFilter = "10"; render(); };
@@ -767,6 +695,15 @@
     $("btn-change-staff").onclick = () => { $("field-staff-name").value = staffName; $("staff-modal").classList.remove("hidden"); };
     $("btn-close-staff-modal").onclick = () => $("staff-modal").classList.add("hidden");
     $("staff-form").onsubmit = (e) => { e.preventDefault(); staffName = san($("field-staff-name").value, 30) || "Staff"; localStorage.setItem("store_expiry_staff_name", staffName); $("staff-name-display").textContent = staffName; $("staff-modal").classList.add("hidden"); };
+
+    // Initialize immediately (No Login Required)
+    $("staff-name-display").textContent = staffName;
+    if (storePinHash && localStorage.getItem("store_pin_unlocked") !== storePinHash) {
+      $("app-shell").classList.add("hidden"); $("pin-lock-screen").classList.remove("hidden");
+    }
+    updateNotifUI(); updateNetUI(); updatePinUI();
+    if (allProducts.length) { $("loading-state").classList.add("hidden"); render(); renderPopup(); }
+    startSync();
   </script>
 </body>
 </html>
